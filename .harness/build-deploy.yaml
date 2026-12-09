@@ -1,0 +1,46 @@
+kind: pipeline
+spec:
+  stages:
+    - name: build-deploy
+      type: ci
+      spec:
+        volumes:
+          - name: dockersock
+            type: host
+            spec:
+              path: /var/run/docker.sock
+        steps:
+          - name: build-and-push
+            type: run
+            spec:
+              container:
+                image: docker:cli
+                pull: if-not-exists
+              mount:
+                - name: dockersock
+                  path: /var/run/docker.sock
+              envs:
+                REGISTRY_HOST: ghcr.io
+                IMAGE_REPO: vicescaloptrabajo/google-calendar
+                REGISTRY_USER: ${{ secrets.get("REGISTRY_USERNAME") }}
+                REGISTRY_PASS: ${{ secrets.get("REGISTRY_PASSWORD") }}
+              script: |-
+                set -eu
+                SHORT_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo manual)"
+                IMAGE_FULL="${REGISTRY_HOST}/${IMAGE_REPO}"
+                echo "${REGISTRY_PASS}" | docker login "${REGISTRY_HOST}" -u "${REGISTRY_USER}" --password-stdin
+                docker build --pull -t "${IMAGE_FULL}:${SHORT_SHA}" -t "${IMAGE_FULL}:latest" .
+                docker push "${IMAGE_FULL}:${SHORT_SHA}"
+                docker push "${IMAGE_FULL}:latest"
+                docker logout "${REGISTRY_HOST}"
+          - name: deploy-portainer
+            type: run
+            spec:
+              container:
+                image: curlimages/curl:latest
+                pull: if-not-exists
+              envs:
+                PORTAINER_WEBHOOK: ${{ secrets.get("PORTAINER_WEBHOOK_URL") }}
+              script: |-
+                set -eu
+                curl --fail --show-error --silent -X POST "${PORTAINER_WEBHOOK}"
