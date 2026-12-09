@@ -29,7 +29,7 @@ spec:
                 SHORT_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo manual)"
                 IMAGE_FULL="${REGISTRY_HOST}/${IMAGE_REPO}"
                 echo "${REGISTRY_PASS}" | docker login "${REGISTRY_HOST}" -u "${REGISTRY_USER}" --password-stdin
-                docker build --pull -t "${IMAGE_FULL}:${SHORT_SHA}" -t "${IMAGE_FULL}:latest" .
+                docker build --pull --provenance=false --sbom=false -t "${IMAGE_FULL}:${SHORT_SHA}" -t "${IMAGE_FULL}:latest" .
                 docker push "${IMAGE_FULL}:${SHORT_SHA}"
                 docker push "${IMAGE_FULL}:latest"
                 docker logout "${REGISTRY_HOST}"
