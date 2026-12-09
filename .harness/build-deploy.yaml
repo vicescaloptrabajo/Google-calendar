@@ -1,7 +1,7 @@
 kind: pipeline
 spec:
   stages:
-    - name: build-deploy
+    - name: build-push
       type: ci
       spec:
         volumes:
@@ -33,14 +33,3 @@ spec:
                 docker push "${IMAGE_FULL}:${SHORT_SHA}"
                 docker push "${IMAGE_FULL}:latest"
                 docker logout "${REGISTRY_HOST}"
-          - name: deploy-portainer
-            type: run
-            spec:
-              container:
-                image: curlimages/curl:latest
-                pull: if-not-exists
-              envs:
-                PORTAINER_WEBHOOK: ${{ secrets.get("PORTAINER_WEBHOOK_URL") }}
-              script: |-
-                set -eu
-                curl --fail --show-error --silent -X POST "${PORTAINER_WEBHOOK}"
